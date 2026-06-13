@@ -80,8 +80,8 @@ configCmd
   .action(configGetCommand);
 
 configCmd
-  .command('set <key> <value>')
-  .description('Set a configuration value')
+  .command('set <key> [value]')
+  .description('Set a configuration value (interactive if value omitted)')
   .action(configSetCommand);
 
 configCmd

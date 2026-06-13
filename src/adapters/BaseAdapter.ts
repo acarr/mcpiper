@@ -40,6 +40,31 @@ export abstract class BaseAdapter implements IClientAdapter {
   }
 
   /**
+   * Generate remote configuration from registry server data
+   * Returns configuration for using mcp-remote proxy to connect to streamable HTTP servers
+   */
+  protected generateRemoteConfig(
+    server: RegistryServer
+  ): { command: string; args: string[]; url: string } | null {
+    // Find streamable-http remote
+    const remote = server.server.remotes?.find(
+      (r) => r.type === 'streamable-http'
+    );
+
+    if (!remote) {
+      return null;
+    }
+
+    // Claude Desktop currently requires mcp-remote proxy for streamable HTTP
+    // This returns npx mcp-remote <url> configuration
+    return {
+      command: 'npx',
+      args: ['-y', 'mcp-remote', remote.url],
+      url: remote.url,
+    };
+  }
+
+  /**
    * Parse command string into command and args
    */
   protected parseCommand(commandStr: string): { command: string; args: string[] } {

@@ -13,9 +13,10 @@ import { RegistryServer, InstallResult, UninstallResult, InstalledServer } from 
 interface ClaudeDesktopConfig {
   mcpServers?: {
     [key: string]: {
-      command: string;
+      command?: string;
       args?: string[];
       env?: Record<string, string>;
+      url?: string;  // For remote servers (future direct support)
     };
   };
   [key: string]: any;
@@ -115,14 +116,57 @@ export class ClaudeDesktopAdapter extends BaseAdapter {
    */
   async install(server: RegistryServer, version?: string): Promise<InstallResult> {
     try {
+      // Try npm package installation first
       const installCmd = this.generateInstallCommand(server, version);
 
-      if (!installCmd) {
-        return {
-          success: false,
-          message: 'Could not generate installation command for this server',
-        };
+      if (installCmd) {
+        // Use npm package installation
+        return this.installNpmPackage(installCmd, server, version);
       }
+
+      // Fall back to remote installation
+      const remoteConfig = this.generateRemoteConfig(server);
+
+      if (remoteConfig) {
+        // Use remote installation via mcp-remote proxy
+        return this.installRemoteServer(remoteConfig, server);
+      }
+
+      // No installation method available
+      const packageTypes = server.server.packages?.map(pkg => pkg.registryType).join(', ') || 'none';
+      const remotes = server.server.remotes?.map(r => `${r.type} (${r.url})`).join(', ') || 'none';
+      const repoUrl = server.server.repository?.url;
+
+      let message = `Could not generate installation command for "${server.server.name}".\n`;
+      message += `  Package types: ${packageTypes}\n`;
+      message += `  Remote types: ${remotes}\n`;
+      message += `\n  Only npm packages and streamable-http remotes are currently supported for automatic installation.`;
+
+      if (repoUrl) {
+        message += `\n  For manual installation instructions, see: ${repoUrl}`;
+      }
+
+      return {
+        success: false,
+        message,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `Failed to install ${server.server.name}: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+  }
+
+  /**
+   * Install npm package-based MCP server
+   */
+  private async installNpmPackage(
+    installCmd: { command: string; args: string[] },
+    server: RegistryServer,
+    version?: string
+  ): Promise<InstallResult> {
+    try {
 
       const config = await this.readConfig();
 
@@ -154,6 +198,50 @@ export class ClaudeDesktopAdapter extends BaseAdapter {
       return {
         success: false,
         message: `Failed to install ${server.server.name}: ${error instanceof Error ? error.message : String(error)}`,
+      };
+    }
+  }
+
+  /**
+   * Install remote streamable HTTP MCP server via mcp-remote proxy
+   */
+  private async installRemoteServer(
+    remoteConfig: { command: string; args: string[]; url: string },
+    server: RegistryServer
+  ): Promise<InstallResult> {
+    try {
+      const config = await this.readConfig();
+
+      if (!config.mcpServers) {
+        config.mcpServers = {};
+      }
+
+      // Use server name as key for remote servers
+      const serverId = server.server.name;
+      config.mcpServers[serverId] = {
+        command: remoteConfig.command,
+        args: remoteConfig.args,
+      };
+
+      await this.writeConfig(config);
+
+      return {
+        success: true,
+        message: `Successfully installed ${server.server.name} for Claude Desktop (via mcp-remote proxy)`,
+        installedServer: {
+          name: serverId,
+          client: 'claude-desktop',
+          type: 'remote',
+          url: remoteConfig.url,
+          version: server.server.version,
+          command: `${remoteConfig.command} ${remoteConfig.args.join(' ')}`,
+          installedAt: new Date().toISOString(),
+        },
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: `Failed to install remote server ${server.server.name}: ${error instanceof Error ? error.message : String(error)}`,
       };
     }
   }

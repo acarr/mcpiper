@@ -7,7 +7,8 @@ mcpiper makes it easy to discover, install, and manage MCP servers across differ
 ## Features
 
 - 🔍 **Search** - Find MCP servers in the official registry
-- 📦 **Install** - Add servers with simple commands
+- 📦 **Install** - Add servers with simple commands (supports both npm packages and remote servers)
+- 🌐 **Remote Servers** - Automatically installs streamable HTTP servers (like Figma MCP)
 - 🗑️ **Uninstall** - Remove servers easily
 - 📋 **List** - View all installed servers
 - ℹ️ **Info** - Get detailed server information
@@ -108,6 +109,17 @@ mcpiper automatically detects installed MCP clients:
 - **Cursor** - AI-powered code editor
 - **VS Code** - Visual Studio Code (via extensions)
 
+### Want to add support for another tool?
+
+**mcpiper is extensible!** You can easily add an adapter for any MCP client by creating a new adapter class. The adapter system is designed to make it simple to add support for new tools.
+
+To add support for a new client:
+1. Create a new adapter class that extends `BaseAdapter`
+2. Implement the required methods (`detect`, `install`, `uninstall`, `list`, `getConfigPath`)
+3. Register your adapter in the `AdapterRegistry`
+
+See the [Contributing Guide](CONTRIBUTING.md#adding-new-client-adapters) for detailed instructions on adding new client adapters.
+
 ## How It Works
 
 mcpiper uses the official [MCP Registry](https://registry.modelcontextprotocol.io) to discover servers and installs them based on your client:
@@ -116,6 +128,15 @@ mcpiper uses the official [MCP Registry](https://registry.modelcontextprotocol.i
 - **Claude Desktop**: Modifies `claude_desktop_config.json`
 - **Cursor**: Updates Cursor settings
 - **VS Code**: Modifies VS Code settings
+
+### Server Types
+
+mcpiper supports two types of MCP servers:
+
+1. **npm Package Servers**: Traditional local MCP servers installed via npx
+2. **Remote Servers**: Streamable HTTP servers (like Figma MCP) that connect over the internet
+   - Automatically configured using the `mcp-remote` proxy for compatibility
+   - No local installation required - connects directly to remote endpoints
 
 All installations are tracked in `~/.mcpiper/config.json` for easy management.
 
@@ -187,6 +208,9 @@ mcpiper search filesystem
 # Install the Chrome DevTools server for Claude Code
 mcpiper add chrome-devtools --claude-code
 
+# Install a remote server (Figma MCP)
+mcpiper add figma --claude-desktop
+
 # Set Claude Code as your default client
 mcpiper config set default-client claude-code
 
@@ -229,6 +253,14 @@ MIT
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
+
+For detailed information on:
+- Setting up your development environment
+- Code style and testing requirements
+- Adding new client adapters
+- Pull request process
+
+See our [Contributing Guide](CONTRIBUTING.md).
 
 ## Links
 

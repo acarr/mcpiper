@@ -34,9 +34,23 @@ export class ClaudeCodeAdapter extends BaseAdapter {
     const installCmd = this.generateInstallCommand(server, version);
 
     if (!installCmd) {
+      const packageTypes = server.server.packages?.map(pkg => pkg.registryType).join(', ') || 'none';
+      const remotes = server.server.remotes?.map(r => `${r.type} (${r.url})`).join(', ') || 'none';
+      const repoUrl = server.server.repository?.url;
+
+      let message = `Could not generate installation command for "${server.server.name}".\n`;
+      message += `  Package types: ${packageTypes}\n`;
+      message += `  Remote types: ${remotes}\n`;
+      message += `\n  Only npm packages and streamable-http remotes are currently supported for automatic installation.`;
+      message += `\n  Note: Claude Code CLI support for remote servers is experimental.`;
+
+      if (repoUrl) {
+        message += `\n  For manual installation instructions, see: ${repoUrl}`;
+      }
+
       return {
         success: false,
-        message: 'Could not generate installation command for this server',
+        message,
       };
     }
 

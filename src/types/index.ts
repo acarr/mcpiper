@@ -33,7 +33,9 @@ export interface ClientConfig {
 export interface InstalledServerInfo {
   name: string;
   client: string;
-  command: string;
+  command?: string;        // For npm-based servers
+  url?: string;           // For remote servers
+  type?: 'npm' | 'remote'; // Installation type
   version?: string;
   installedAt: string;
 }
@@ -45,6 +47,7 @@ export interface RegistryServer {
   server: {
     $schema?: string;
     name: string;
+    title?: string;
     description?: string;
     repository?: {
       url: string;
@@ -52,6 +55,7 @@ export interface RegistryServer {
     };
     version?: string;
     packages?: RegistryPackage[];
+    remotes?: RegistryRemote[];
   };
   _meta?: {
     'io.modelcontextprotocol.registry/official'?: {
@@ -61,6 +65,14 @@ export interface RegistryServer {
       isLatest?: boolean;
     };
   };
+}
+
+/**
+ * Remote configuration for streamable HTTP servers
+ */
+export interface RegistryRemote {
+  type: string;
+  url: string;
 }
 
 /**
